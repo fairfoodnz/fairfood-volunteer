@@ -345,6 +345,11 @@ model Program {
   contactPhone String?
   // Free-text "where you'll be / getting here" blurb on the detail page.
   gettingHere  String?  @db.Text
+  // Per-programme override of the site-wide "What we provide" line under the
+  // dress code on shift pages (e.g. an off-site programme where we don't hand
+  // out hi-vis). Three states, resolved only by src/lib/what-we-provide.ts:
+  // null = use the site-wide line, "" = show no line, text = this line instead.
+  whatWeProvide String?
   // Editorial day-range shown under the title on programme cards (e.g.
   // "Mon – Fri"). Not derived from shifts — it's a human summary the
   // coordinator controls; null hides the line.

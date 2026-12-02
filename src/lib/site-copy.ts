@@ -104,7 +104,7 @@ export const SITE_COPY = {
   whatWeProvide: {
     section: "whatToWear",
     label: "What we provide",
-    help: "Added under the dress code on shift pages and in the FAQ. Not included in emails.",
+    help: "Added under the dress code on shift pages and in the FAQ. Not included in emails. A programme can swap or hide this line on its own edit page.",
     multiline: false,
     maxLength: 160,
     fallback: "Hi-vis, aprons, gloves and a cuppa on us.",

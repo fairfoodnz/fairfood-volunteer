@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -23,6 +24,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CopyLinkButton } from "@/components/admin/copy-link-button";
+import {
+  PROVIDED_MAX_LENGTH,
+  providedModeOf,
+  type ProvidedMode,
+} from "@/lib/what-we-provide";
 
 type ProgrammeRecord = {
   id: string;
@@ -35,6 +41,7 @@ type ProgrammeRecord = {
   contactEmail: string | null;
   contactPhone: string | null;
   gettingHere: string | null;
+  whatWeProvide: string | null;
   theme: string;
   order: number;
   visibility: ProgramVisibility;
@@ -46,7 +53,14 @@ const INITIAL: ProgrammeFormState = {};
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 
-export function ProgrammeForm({ program }: { program?: ProgrammeRecord }) {
+export function ProgrammeForm({
+  program,
+  siteWideProvided,
+}: {
+  program?: ProgrammeRecord;
+  /** The site-wide "What we provide" line, shown as the default option. */
+  siteWideProvided: string;
+}) {
   const isEdit = Boolean(program);
   const router = useRouter();
 
@@ -54,6 +68,14 @@ export function ProgrammeForm({ program }: { program?: ProgrammeRecord }) {
   const [theme, setTheme] = useState(program?.theme ?? "cream");
   const [visibility, setVisibility] = useState<ProgramVisibility>(
     program?.visibility ?? "PUBLIC",
+  );
+  const [providedMode, setProvidedMode] = useState<ProvidedMode>(
+    providedModeOf(program?.whatWeProvide ?? null),
+  );
+  // Kept across mode switches so flicking to another option and back doesn't
+  // lose what the coordinator typed. Only sent as the value when "custom".
+  const [providedText, setProvidedText] = useState(
+    program?.whatWeProvide ?? "",
   );
   const [newImage, setNewImage] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -215,6 +237,94 @@ export function ProgrammeForm({ program }: { program?: ProgrammeRecord }) {
               placeholder="Free street parking. Five-minute walk from Avondale station."
             />
           </div>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">What we provide</legend>
+            <p className="text-xs text-foreground/65">
+              The line under the dress code on this programme&rsquo;s shift
+              pages.
+            </p>
+            <div className="space-y-2 pt-1">
+              {(
+                [
+                  {
+                    value: "default",
+                    label: "Same as every programme",
+                    hint: (
+                      <>
+                        &ldquo;{siteWideProvided}&rdquo; Change it for all
+                        programmes in{" "}
+                        <Link
+                          href="/admin/settings"
+                          className="font-medium text-leaf-deep underline underline-offset-2"
+                        >
+                          Volunteer wording
+                        </Link>
+                        .
+                      </>
+                    ),
+                  },
+                  {
+                    value: "custom",
+                    label: "A different line for this programme",
+                    hint: "For when this programme hands out something else.",
+                  },
+                  {
+                    value: "hidden",
+                    label: "Don’t show it",
+                    hint: "For off-site programmes where we don’t provide gear.",
+                  },
+                ] satisfies {
+                  value: ProvidedMode;
+                  label: string;
+                  hint: React.ReactNode;
+                }[]
+              ).map((opt) => {
+                const selected = providedMode === opt.value;
+                return (
+                  <label
+                    key={opt.value}
+                    className={cn(
+                      "flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors",
+                      selected
+                        ? "border-leaf ring-2 ring-leaf/30"
+                        : "border-border hover:border-foreground/35",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="whatWeProvideMode"
+                      value={opt.value}
+                      checked={selected}
+                      onChange={() => setProvidedMode(opt.value)}
+                      className="mt-0.5 size-4 shrink-0 accent-leaf"
+                    />
+                    <span>
+                      <span className="font-medium">{opt.label}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-foreground/70">
+                        {opt.hint}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {providedMode === "custom" && (
+              <div className="space-y-2 pt-1">
+                <Label htmlFor="whatWeProvide">Line for this programme</Label>
+                <Input
+                  id="whatWeProvide"
+                  name="whatWeProvide"
+                  required
+                  maxLength={PROVIDED_MAX_LENGTH}
+                  value={providedText}
+                  onChange={(e) => setProvidedText(e.target.value)}
+                  placeholder="Aprons and gloves on us."
+                  className="h-11"
+                />
+              </div>
+            )}
+          </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">

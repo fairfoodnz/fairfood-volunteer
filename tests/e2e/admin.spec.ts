@@ -39,4 +39,47 @@ test.describe("admin (signed in as a coordinator)", () => {
       page.getByRole("button", { name: "Create shift" }),
     ).toBeVisible();
   });
+
+  test("a programme can hide the site-wide “What we provide” line", async ({
+    page,
+  }) => {
+    // Fixture: "Conscious Kitchen" is seeded PUBLIC with upcoming shifts and
+    // no override, so its shift pages carry the site-wide line. No other spec
+    // asserts on that line, so flipping it here can't race another test.
+    const siteWide = "Hi-vis, aprons, gloves and a cuppa on us.";
+
+    await page.goto("/programs/conscious-kitchen");
+    const shiftHref = await page
+      .locator('a[href^="/shifts/"]')
+      .first()
+      .getAttribute("href");
+    expect(shiftHref).toBeTruthy();
+
+    await page.goto("/admin/programmes");
+    await page
+      .getByRole("row", { name: /Conscious Kitchen/ })
+      .getByRole("link", { name: /^Edit/ })
+      .click();
+    await page.waitForURL(/\/admin\/programmes\/(?!new$)[^/]+$/);
+    const editUrl = page.url();
+
+    async function choose(option: RegExp) {
+      await page.goto(editUrl);
+      await page.getByRole("radio", { name: option }).check();
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expect(page.getByText("Programme saved.")).toBeVisible();
+    }
+
+    try {
+      await choose(/Don.t show it/);
+      await page.goto(shiftHref!);
+      await expect(page.getByText(/Fully enclosed shoes/)).toBeVisible();
+      await expect(page.getByText(siteWide)).toHaveCount(0);
+    } finally {
+      await choose(/Same as every programme/);
+    }
+
+    await page.goto(shiftHref!);
+    await expect(page.getByText(siteWide)).toBeVisible();
+  });
 });
