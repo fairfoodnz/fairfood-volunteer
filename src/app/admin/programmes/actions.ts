@@ -12,6 +12,7 @@ import { isThemeKey, DEFAULT_THEME } from "@/lib/programme-theme";
 import { bufferMatchesMime } from "@/lib/file-sniff";
 import { probeImage } from "@/lib/image-dimensions";
 import { deleteObject, putObject } from "@/lib/s3";
+import { PROVIDED_MODES, storedProvided } from "@/lib/what-we-provide";
 
 export type ProgrammeFormState = { error?: string; ok?: boolean };
 
@@ -55,6 +56,10 @@ const FieldsSchema = z.object({
   visibility: z.enum(ProgramVisibility, {
     error: "Choose who can see this programme.",
   }),
+  whatWeProvideMode: z.enum(PROVIDED_MODES, {
+    error: "Choose what the “What we provide” line should say.",
+  }),
+  whatWeProvide: z.string(),
 });
 
 type Fields = z.infer<typeof FieldsSchema>;
@@ -72,7 +77,29 @@ function parseFields(formData: FormData) {
     theme: formData.get("theme") ?? DEFAULT_THEME,
     order: formData.get("order") || 0,
     visibility: formData.get("visibility"),
+    // Absent on a form that predates the field: keep the site-wide line.
+    whatWeProvideMode: formData.get("whatWeProvideMode") ?? "default",
+    whatWeProvide: formData.get("whatWeProvide") ?? "",
   });
+}
+
+/**
+ * Validate the fields and resolve the "What we provide" choice into the
+ * value we store, so both actions report a half-filled choice the same way.
+ */
+function parseProgramme(
+  formData: FormData,
+): { ok: true; data: ReturnType<typeof dataFromFields> } | { ok: false; error: string } {
+  const parsed = parseFields(formData);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  }
+  const provided = storedProvided(
+    parsed.data.whatWeProvideMode,
+    parsed.data.whatWeProvide,
+  );
+  if (!provided.ok) return { ok: false, error: provided.error };
+  return { ok: true, data: dataFromFields(parsed.data, provided.value) };
 }
 
 /** Slugify the title, then suffix -2, -3… until it's unique. */
@@ -134,7 +161,7 @@ async function uploadImage(
   return { imageKey };
 }
 
-function dataFromFields(f: Fields) {
+function dataFromFields(f: Fields, whatWeProvide: string | null) {
   return {
     title: f.title,
     tagline: f.tagline,
@@ -147,6 +174,7 @@ function dataFromFields(f: Fields) {
     theme: isThemeKey(f.theme) ? f.theme : DEFAULT_THEME,
     order: f.order,
     visibility: f.visibility,
+    whatWeProvide,
   };
 }
 
@@ -156,10 +184,8 @@ export async function createProgramme(
 ): Promise<ProgrammeFormState> {
   await requireAdmin();
 
-  const parsed = parseFields(formData);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
-  }
+  const parsed = parseProgramme(formData);
+  if (!parsed.ok) return { error: parsed.error };
 
   const image = await uploadImage(formData);
   if (image && "error" in image) return { error: image.error };
@@ -169,7 +195,7 @@ export async function createProgramme(
   try {
     await db.program.create({
       data: {
-        ...dataFromFields(parsed.data),
+        ...parsed.data,
         slug,
         imageKey: image?.imageKey ?? null,
         imageUrl: null,
@@ -198,10 +224,8 @@ export async function updateProgramme(
   const existing = await db.program.findUnique({ where: { id } });
   if (!existing) return { error: "That programme no longer exists." };
 
-  const parsed = parseFields(formData);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
-  }
+  const parsed = parseProgramme(formData);
+  if (!parsed.ok) return { error: parsed.error };
 
   const image = await uploadImage(formData);
   if (image && "error" in image) return { error: image.error };
@@ -222,7 +246,7 @@ export async function updateProgramme(
     await db.program.update({
       where: { id },
       data: {
-        ...dataFromFields(parsed.data),
+        ...parsed.data,
         slug,
         ...(image
           ? { imageKey: image.imageKey, imageUrl: null }

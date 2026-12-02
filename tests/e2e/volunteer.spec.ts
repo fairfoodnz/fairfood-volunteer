@@ -26,6 +26,11 @@ async function bookFirstAvailableShift(page: Page): Promise<string> {
   let tried = 0;
   for (const href of hrefs) {
     await page.goto(href);
+    // The shift page streams in behind its loading.tsx skeleton, so `goto`
+    // can resolve while only the skeleton is painted. Wait for the booking
+    // panel (absent from the skeleton) before asking whether the button is
+    // there, or a busy server makes every shift look unbookable.
+    await page.locator("#book").waitFor({ state: "visible" });
     const confirm = page.getByRole("button", { name: /Book this shift/i });
     if (!(await confirm.isVisible().catch(() => false))) continue;
     tried++;

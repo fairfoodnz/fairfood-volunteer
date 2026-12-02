@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { getSiteCopy } from "@/lib/site-copy";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { ProgrammeForm } from "@/components/admin/programme-form";
 import { ProgrammeTemplates } from "@/components/admin/programme-templates";
@@ -29,13 +30,16 @@ export default async function EditProgrammePage({ params, searchParams }: Props)
   const { id } = await params;
   const { error } = await searchParams;
 
-  const program = await db.program.findUnique({
-    where: { id },
-    include: {
-      _count: { select: { shifts: true } },
-      templates: { orderBy: [{ order: "asc" }, { startTime: "asc" }] },
-    },
-  });
+  const [program, copy] = await Promise.all([
+    db.program.findUnique({
+      where: { id },
+      include: {
+        _count: { select: { shifts: true } },
+        templates: { orderBy: [{ order: "asc" }, { startTime: "asc" }] },
+      },
+    }),
+    getSiteCopy(),
+  ]);
   if (!program) notFound();
 
   const { _count, templates, ...record } = program;
@@ -59,7 +63,7 @@ export default async function EditProgrammePage({ params, searchParams }: Props)
           </div>
         )}
 
-        <ProgrammeForm program={record} />
+        <ProgrammeForm program={record} siteWideProvided={copy.whatWeProvide} />
 
         <ProgrammeTemplates
           programId={program.id}

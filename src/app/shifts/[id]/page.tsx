@@ -26,6 +26,7 @@ import { AddToCalendar } from "@/components/site/add-to-calendar";
 import { firstTimePrompt } from "@/lib/first-time";
 import { getSiteCopy } from "@/lib/site-copy";
 import { WhatToWear } from "@/components/site/what-to-wear";
+import { resolveProvided } from "@/lib/what-we-provide";
 import { Button } from "@/components/ui/button";
 import { countOf } from "@/lib/format";
 import { BookForm } from "./book-form";
@@ -261,7 +262,10 @@ export default async function ShiftPage({ params }: Props) {
                   value={
                     <WhatToWear
                       dressCode={copy.whatToWear}
-                      provided={copy.whatWeProvide}
+                      provided={resolveProvided(
+                        shift.program.whatWeProvide,
+                        copy.whatWeProvide,
+                      )}
                     />
                   }
                 />
