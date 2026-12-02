@@ -28,6 +28,7 @@ import { getSiteCopy } from "@/lib/site-copy";
 import { WhatToWear } from "@/components/site/what-to-wear";
 import { resolveProvided } from "@/lib/what-we-provide";
 import { Button } from "@/components/ui/button";
+import { LinkifiedText } from "@/components/patterns/linkified-text";
 import { countOf } from "@/lib/format";
 import { BookForm } from "./book-form";
 import { CancelBookingDialog } from "./cancel-booking";
@@ -190,8 +191,8 @@ export default async function ShiftPage({ params }: Props) {
                   <div className="relative h-44 w-full sm:order-2 sm:h-auto">
                     <ProgramArt program={shift.program} />
                   </div>
-                  <p className="px-7 py-8 text-foreground/85 sm:order-1 sm:max-w-xl">
-                    {shift.program.description}
+                  <p className="whitespace-pre-line px-7 py-8 text-foreground/85 sm:order-1 sm:max-w-xl">
+                    <LinkifiedText text={shift.program.description.trim()} />
                   </p>
                 </div>
               </div>

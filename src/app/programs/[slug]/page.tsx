@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { ProgramArt } from "@/components/site/illustrations";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/patterns/status-pill";
+import { LinkifiedText } from "@/components/patterns/linkified-text";
 import {
   formatShiftRange,
   INCLUSIVE_SLUG,
@@ -116,8 +117,9 @@ export default async function ProgramPage({ params }: Props) {
               <h1 className="display text-balance text-4xl font-bold leading-tight md:text-5xl">
                 {program.title}
               </h1>
-              <p className="max-w-xl text-lg text-foreground/80">
-                {program.description}
+              {/* pre-line keeps the coordinator's paragraphs and lists. */}
+              <p className="max-w-xl whitespace-pre-line text-lg text-foreground/80">
+                <LinkifiedText text={program.description.trim()} />
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 {isInclusive ? (
@@ -240,7 +242,11 @@ export default async function ProgramPage({ params }: Props) {
               </ul>
             </div>
             )}
-            <aside className="space-y-3 rounded-md bg-cream-deep p-6 text-sm md:p-8">
+            {/* Grid items stretch to the row by default, which turned this
+                into a mostly-empty panel as tall as the twelve-shift list.
+                Size it to its content and pin it under the nav so the
+                location and contact details stay in view while scrolling. */}
+            <aside className="space-y-3 rounded-md bg-cream-deep p-6 text-sm md:sticky md:top-[calc(var(--impersonation-offset,0px)+6rem)] md:self-start md:p-8">
               <p className="font-mono text-[10px] uppercase tracking-widest text-foreground/65">
                 Where you&rsquo;ll be
               </p>
