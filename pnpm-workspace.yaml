@@ -47,3 +47,9 @@ allowBuilds:
   core-js: false
   msw: false
   protobufjs: false
+
+# Security: html-to-text (under @react-email/render) still asks for domutils 3,
+# and the fixes are only in 4.1.0 and later. Drop this once the parents have
+# moved to domutils 4.
+overrides:
+  domutils@<4.1.0: ^4.1.0
